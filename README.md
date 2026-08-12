@@ -16,6 +16,7 @@ flowchart LR
   C --> D["Raw Vault: Hubs + Links + Satellites"]
   D --> E["Analytics: SCD2 dimensions + claim fact"]
   E --> F["SQL analytics and EXPLAIN ANALYZE"]
+  E --> G["Metabase BI dashboard"]
   C -. "critical quality gate" .-> C
   E -. "reconciliation gate" .-> E
 ```
@@ -44,10 +45,15 @@ source .venv/bin/activate
 pip install -r requirements.txt
 docker compose up -d --wait
 make pipeline
+make dashboard
 make test
 RUN_INTEGRATION=1 make test
 make analytics
 ```
+
+Open the provisioned dashboard at <http://localhost:3000>. Local credentials are configured in
+`.env`; see [dashboard documentation](docs/dashboard.md). Metabase is a downstream demonstration,
+not a replacement for the visible SQL transformations.
 
 The default pipeline generates 20k customers, 50k policies, and 150k claims. For a fast smoke test:
 
@@ -123,6 +129,7 @@ Secrets are environment variables; `.env` is ignored and only safe local default
 - Performance: access-path-driven indexes and an empirical `EXPLAIN ANALYZE` comparison.
 - Engineering practice: modular Git-friendly layout, documented tradeoffs, environment configuration,
   Docker-based local operation, and Azure DevOps CI.
+- Analytics delivery: stable reporting views and a reproducibly provisioned Metabase dashboard.
 
 ## Repository map
 
@@ -136,6 +143,7 @@ sql/quality/           executable quality gates
 sql/queries/           interview-ready analytics/history/performance SQL
 tests/                 unit and opt-in integration tests
 docs/                  architecture and modeling decisions
+Metabase               Dockerized, API-provisioned BI consumer on port 3000
 ```
 
 ## Scope and limitations
@@ -145,4 +153,3 @@ there is no CDC service, scheduler, encryption/key management, multi-active sate
 tables, or late-arriving correction workflow. Analytics is rebuilt rather than incrementally merged.
 Those choices keep the core SQL inspectable. A production evolution would add object storage,
 orchestration, incremental metadata, observability, secrets management, and restore testing.
-

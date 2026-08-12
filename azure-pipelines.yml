@@ -30,6 +30,8 @@ steps:
     displayName: Initialize PostgreSQL service
   - script: ruff check pipeline tests && ruff format --check pipeline tests
     displayName: Lint and format check
+  - script: docker compose config --quiet
+    displayName: Validate Docker Compose configuration
   - script: python -m pipeline.run
     displayName: Build warehouse and run quality gates
   - script: pytest

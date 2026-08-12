@@ -15,6 +15,43 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
+  metabase-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: metabase
+      POSTGRES_USER: metabase
+      POSTGRES_PASSWORD: ${METABASE_DB_PASSWORD:-metabase_local_only}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U metabase -d metabase"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - metabase_data:/var/lib/postgresql/data
+
+  metabase:
+    image: metabase/metabase:v0.60.9
+    ports:
+      - "${METABASE_PORT:-3000}:3000"
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: metabase
+      MB_DB_PORT: 5432
+      MB_DB_USER: metabase
+      MB_DB_PASS: ${METABASE_DB_PASSWORD:-metabase_local_only}
+      MB_DB_HOST: metabase-db
+    depends_on:
+      postgres:
+        condition: service_healthy
+      metabase-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail http://localhost:3000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
 volumes:
   postgres_data:
-
+  metabase_data:

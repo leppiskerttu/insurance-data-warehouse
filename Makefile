@@ -1,4 +1,4 @@
-.PHONY: setup db-up db-down pipeline generate test lint quality analytics history-demo clean-data
+.PHONY: setup db-up db-down pipeline generate test lint quality analytics history-demo dashboard clean-data
 
 PYTHON ?= python3
 
@@ -27,6 +27,9 @@ analytics:
 history-demo:
 	$(PYTHON) -m pipeline.history_demo
 
+dashboard:
+	$(PYTHON) -m pipeline.setup_metabase
+
 test:
 	pytest
 
@@ -36,4 +39,3 @@ lint:
 
 clean-data:
 	find data/generated -type f -name '*.csv' -delete
-

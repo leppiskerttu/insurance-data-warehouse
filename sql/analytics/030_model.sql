@@ -94,3 +94,46 @@ CREATE INDEX IF NOT EXISTS ix_fact_claim_customer ON analytics.fact_claim(custom
 CREATE INDEX IF NOT EXISTS ix_dim_customer_city_current ON analytics.dim_customer(city) WHERE is_current;
 CREATE INDEX IF NOT EXISTS ix_dim_policy_type_current ON analytics.dim_policy(policy_type) WHERE is_current;
 ANALYZE analytics.fact_claim;
+
+CREATE OR REPLACE VIEW analytics.vw_claim_monthly AS
+SELECT d.year, d.month, d.month_name,
+       make_date(d.year, d.month, 1) AS month_start,
+       count(*) AS claim_count, sum(f.claim_amount) AS total_claim_amount
+FROM analytics.fact_claim f
+JOIN analytics.dim_date d ON d.date_key = f.claim_date_key
+GROUP BY d.year, d.month, d.month_name;
+
+CREATE OR REPLACE VIEW analytics.vw_policy_type_summary AS
+SELECT p.policy_type, count(*) AS claim_count,
+       round(avg(f.claim_amount), 2) AS average_claim_amount,
+       sum(f.claim_amount) AS total_claim_amount
+FROM analytics.fact_claim f
+JOIN analytics.dim_policy p ON p.policy_key = f.policy_key
+GROUP BY p.policy_type;
+
+CREATE OR REPLACE VIEW analytics.vw_city_claim_summary AS
+SELECT c.city, count(*) AS claim_count,
+       round(avg(f.claim_amount), 2) AS average_claim_amount,
+       sum(f.claim_amount) AS total_claim_amount
+FROM analytics.fact_claim f
+JOIN analytics.dim_customer c ON c.customer_key = f.customer_key
+GROUP BY c.city;
+
+CREATE OR REPLACE VIEW analytics.vw_claim_outcomes AS
+SELECT CASE
+         WHEN approved_indicator = 1 THEN 'Approved or Paid'
+         WHEN rejected_indicator = 1 THEN 'Rejected'
+         ELSE 'Open or Processing'
+       END AS outcome,
+       count(*) AS claim_count, sum(claim_amount) AS total_claim_amount
+FROM analytics.fact_claim
+GROUP BY 1;
+
+CREATE OR REPLACE VIEW analytics.vw_high_value_customers AS
+SELECT c.customer_id, c.city, count(*) AS claim_count,
+       sum(f.claim_amount) AS total_claim_amount
+FROM analytics.fact_claim f
+JOIN analytics.dim_customer c ON c.customer_key = f.customer_key
+GROUP BY c.customer_id, c.city
+ORDER BY total_claim_amount DESC
+LIMIT 25;
