@@ -1,0 +1,36 @@
+trigger:
+  branches:
+    include: [main]
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  POSTGRES_HOST: localhost
+  POSTGRES_PORT: 5432
+  POSTGRES_DB: insurance_dw
+  POSTGRES_USER: insurance
+  POSTGRES_PASSWORD: insurance_ci
+  CUSTOMER_COUNT: 1000
+  POLICY_COUNT: 2500
+  CLAIM_COUNT: 7500
+  RUN_INTEGRATION: 1
+
+steps:
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: '3.11'
+  - script: pip install -r requirements.txt
+    displayName: Install dependencies
+  - script: |
+      sudo systemctl start postgresql
+      sudo -u postgres psql -c "CREATE USER insurance WITH PASSWORD 'insurance_ci';"
+      sudo -u postgres createdb -O insurance insurance_dw
+      pg_isready -h localhost -U insurance
+    displayName: Initialize PostgreSQL service
+  - script: ruff check pipeline tests && ruff format --check pipeline tests
+    displayName: Lint and format check
+  - script: python -m pipeline.run
+    displayName: Build warehouse and run quality gates
+  - script: pytest
+    displayName: Unit and database integration tests
